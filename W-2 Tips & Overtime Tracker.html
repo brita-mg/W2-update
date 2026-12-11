@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W-2 Tips &amp; Overtime Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* VOICE work: calm, uncluttered tracker a client and his bookkeeper share
+   IDEA the W-2 form's numbered boxes, set in MG Business Solutions' deep purple, filling purple to blue as work gets done
+   PICTURE a deep purple header holding the Box 14b, 12 TP, 12 TT and due-date counters with gradient fills
+   COLOUR MG brand: deep purple #350072 ground for the header, purple #93278F and blue #1E9CD7 working colours, green for done, orange for needs a look; no red
+   TYPE Archivo expanded (wide, like the brand wordmark) for titles and numbers, Archivo for text
+   LAYOUT header with counters, sticky tab bar with business filter, one tab shown at a time; phone stacks counters 2 by 2 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120a1f);--card:light-dark(#ffffff,#1a1030);--soft:light-dark(#f5f1fb,#1f1436);--ink:light-dark(#1d1230,#f1ecf8);--muted:light-dark(#5e5470,#b6abc9);--rule:light-dark(#e1d8ee,#3a2b56);--deep:#350072;--pur:light-dark(#93278f,#cf7ccb);--blu:light-dark(#1477b0,#5fc2f0);--grn:light-dark(#00843a,#45cf82);--org:light-dark(#b25e00,#f7a54a);--grad:linear-gradient(90deg,#93278f,#1e9cd7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.x{font-stretch:125%;letter-spacing:-.01em;line-height:1.08}
+h2{font-size:clamp(22px,2.8vw,28px);margin:0 0 4px}
+p{margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--deep);color:#fff;padding:clamp(22px,3.5vw,40px) 0 clamp(18px,2.5vw,28px)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px;margin-bottom:20px}
+.head h1{font-size:clamp(26px,4vw,40px);margin:0;font-weight:700;text-wrap:balance}
+.head p{margin:6px 0 0;color:#d9c9f0}
+.sync{font-size:14px;color:#d9c9f0}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid rgba(255,255,255,.28);border-radius:4px;overflow:hidden}
+.box{padding:12px 14px 14px;border-right:1px solid rgba(255,255,255,.2);display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.04)}
+.box:last-child{border-right:0}
+.lab{font-size:13px;color:#d9c9f0;display:flex;gap:8px;align-items:baseline}
+.lab b{font-stretch:125%;color:#fff;font-size:14px}
+.num{font-size:clamp(30px,4.2vw,46px);font-weight:700;white-space:nowrap}
+.num small{font-size:.42em;color:#cbb9e6;font-weight:600}
+.bar{height:8px;background:rgba(255,255,255,.16);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:4px;transition:width .5s ease}
+.box.done .bar i{background:#45cf82}
+.overall{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:12px;font-size:15px;color:#e8ddf7}
+.overall .bar{flex:1 1 220px;margin:0}
+@media(max-width:820px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.box:nth-child(2){border-right:0}.box:nth-child(-n+2){border-bottom:1px solid rgba(255,255,255,.2)}}
+</style>
+<header class="top">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1 class="x">W-2 Tips &amp; Overtime Tracker</h1>
+      <p>Little Crane Cafe, The Tracks and Dailey Mini Storage. Washington, QBO Payroll.</p>
+    </div>
+    <div class="sync" id="sync">Connecting…</div>
+  </div>
+  <div class="form" aria-live="polite">
+    <div class="box" id="b14"><div class="lab"><b>Job codes</b> W-2 box 14b</div><div class="num x" id="n14">0<small> / 0</small></div><div class="bar"><i id="g14" style="width:0"></i></div></div>
+    <div class="box" id="btp"><div class="lab"><b>Tips</b> W-2 box 12 TP</div><div class="num x" id="ntp">0<small> / 0</small></div><div class="bar"><i id="gtp" style="width:0"></i></div></div>
+    <div class="box" id="btt"><div class="lab"><b>Overtime</b> W-2 box 12 TT</div><div class="num x" id="ntt">0<small> / 0</small></div><div class="bar"><i id="gtt" style="width:0"></i></div></div>
+    <div class="box"><div class="lab"><b>W-2s due</b> Feb 1, 2027</div><div class="num x" id="days">–</div><div class="lab">days left</div></div>
+  </div>
+  <div class="overall"><span id="otext">No employees yet</span><div class="bar"><i id="gall" style="width:0"></i></div></div>
+</div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.nav .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding-top:8px;padding-bottom:8px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tab{border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600;color:var(--muted);border-radius:4px;white-space:nowrap;display:flex;gap:7px;align-items:center}
+.tab:hover{background:var(--soft)}
+.tab[aria-selected=true]{color:var(--deep);background:var(--soft);box-shadow:inset 0 -3px 0 var(--pur)}
+:root[data-theme=dark] .tab[aria-selected=true]{color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tab[aria-selected=true]{color:#fff}}
+.cnt{font-size:12px;font-weight:700;background:var(--pur);color:#fff;border-radius:999px;padding:1px 8px}
+.biz{font-size:16px;border:1px solid var(--rule);background:var(--card);padding:8px 10px;min-height:44px;border-radius:4px}
+@media(max-width:600px){.nav .wrap{flex-direction:column;align-items:stretch}.biz{width:100%}}
+</style>
+<nav class="nav" aria-label="Sections">
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="guide" aria-selected="true">How it works</button>
+    <button class="tab" role="tab" data-t="fixes" aria-selected="false">Fix list <span class="cnt" id="cf"></span></button>
+    <button class="tab" role="tab" data-t="employees" aria-selected="false">Employees <span class="cnt" id="ce"></span></button>
+    <button class="tab" role="tab" data-t="questions" aria-selected="false">Questions</button>
+    <button class="tab" role="tab" data-t="notes" aria-selected="false">Notes</button>
+  </div>
+  <select class="biz" id="biz" aria-label="Business"><option>All businesses</option><option>Little Crane Cafe</option><option>The Tracks</option><option>Dailey Mini Storage</option></select>
+</div>
+</nav>
+
+<style>
+main{padding:clamp(20px,3vw,36px) 0 48px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 16px;margin-bottom:16px}
+.ph p{color:var(--muted);margin:0}
+.big{font-stretch:125%;font-size:20px;font-weight:700;color:var(--pur);white-space:nowrap}
+.fixes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.fg{border:1px solid var(--rule);border-radius:6px;background:var(--card);padding:14px 16px;border-top:4px solid var(--pur)}
+.fg:nth-child(even){border-top-color:var(--blu)}
+.fg h3{margin:0 0 8px;font-size:17px;font-stretch:115%;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.fg h3 span{font-stretch:100%;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
+.fx{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--rule);cursor:pointer;font-size:15px}
+.fx:first-of-type{border-top:0}
+.fx.done span{text-decoration:line-through;color:var(--muted)}
+.fx em{font-style:normal;font-size:12px;color:var(--blu);display:block;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--pur);flex:none}
+.empty{border:2px dashed var(--rule);border-radius:6px;padding:28px;text-align:center;color:var(--muted)}
+.showdone{background:none;border:1px solid var(--rule);border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px;color:var(--muted)}
+</style>
+<main class="wrap">
+
+<section id="p-fixes" role="tabpanel" hidden>
+  <div class="ph">
+    <div><h2 class="x">Fix list</h2><p>What Mark needs to change in QBO before W-2s go out.</p></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="showdone" id="showdone" type="button" aria-pressed="false">Show finished</button><span class="big" id="fxsum"></span></div>
+  </div>
+  <div class="fixes" id="fixes"><div class="empty">Loading…</div></div>
+</section>
+
+<style>
+.seg2{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg2 button{border:0;background:var(--card);padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.seg2 button+button{border-left:1px solid var(--rule)}
+.seg2 button[aria-pressed=true]{background:var(--deep);color:#fff}
+.add{background:var(--pur);color:#fff;border:0;border-radius:4px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.emps{display:grid;gap:8px}
+.emp{border:1px solid var(--rule);border-radius:6px;background:var(--card);border-left:4px solid var(--rule)}
+.emp.k-ok{border-left-color:var(--grn)}.emp.k-w{border-left-color:var(--org)}.emp.k-p{border-left-color:var(--blu)}.emp.k-q{border-left-color:var(--pur)}
+.eh{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr) 24px;gap:10px 14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 14px;cursor:pointer;min-height:56px}
+.eh b{display:block;font-size:16px}
+.eh small{color:var(--muted);font-size:13px}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--deep)}
+:root[data-theme=dark] .pill{color:#e6dcf6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pill{color:#e6dcf6}}
+.sh{font-size:14px;font-weight:600}
+.k-ok .sh{color:var(--grn)}.k-w .sh{color:var(--org)}.k-p .sh{color:var(--blu)}.k-q .sh{color:var(--pur)}
+.chev{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);justify-self:center;transition:transform .2s}
+.emp.open .chev{transform:rotate(-135deg)}
+.eb{padding:4px 14px 14px;display:grid;gap:12px;border-top:1px solid var(--rule)}
+.r1{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding-top:10px}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+input[type=text],select.in,textarea{font-size:16px;border:1px solid var(--rule);background:var(--bg);padding:9px 10px;min-height:44px;width:100%;border-radius:4px}
+textarea{min-height:200px;resize:vertical;line-height:1.5}
+.del{border:1px solid var(--rule);background:transparent;min-height:44px;padding:0 12px;cursor:pointer;color:var(--muted);white-space:nowrap;border-radius:4px}
+.del.arm{background:var(--org);color:#fff;border-color:var(--org)}
+.r2{display:flex;flex-wrap:wrap;gap:10px 18px}
+.yn{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.seg{display:flex}
+.seg button{border:1px solid var(--rule);background:var(--bg);min-width:54px;min-height:40px;cursor:pointer;font-size:15px}
+.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button+button{border-left:0}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.codes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
+.checks label,.list label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.st{font-size:14px;padding:8px 10px;border-radius:4px;background:var(--soft)}
+@media(max-width:640px){.eh{grid-template-columns:minmax(0,1fr) 24px}.eh .pills,.eh .sh{grid-column:1}.r1{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.r1 .nm{grid-column:1/-1}.codes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="p-employees" role="tabpanel" hidden>
+  <div class="ph">
+    <div><h2 class="x">Employees</h2><p>Everyone paid in 2026. Tap a name to edit.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="seg2" id="show"><button type="button" data-s="all" aria-pressed="true">All</button><button type="button" data-s="att" aria-pressed="false">Needs attention</button><button type="button" data-s="ok" aria-pressed="false">Ready</button></div>
+      <button class="add" id="add" type="button">+ Add employee</button>
+    </div>
+  </div>
+  <div class="emps" id="emps"></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+.panel{border:1px solid var(--rule);border-radius:6px;background:var(--card);padding:18px}
+.panel h3{font-size:19px;font-stretch:115%;margin:0 0 12px;color:var(--pur)}
+.q{padding:14px 0;border-top:1px solid var(--rule)}
+.q:first-of-type{border-top:0;padding-top:0}
+.q p{font-weight:600}
+.list{display:grid;gap:10px;margin:0 0 18px}
+.list h4{margin:0 0 2px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.prog{font-size:13px;color:var(--muted);font-weight:500}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="p-questions" role="tabpanel" hidden>
+  <div class="ph"><div><h2 class="x">Questions for Mark</h2><p>Answer right on this page. Everything saves automatically.</p></div></div>
+  <div style="max-width:760px">
+    <div class="panel">
+      <div class="q" data-q="q0">
+        <p>What job does each person do?</p>
+        <p style="font-weight:400;color:var(--muted);margin:0">Fill this in on the <a href="#employees" style="color:var(--blu)">Employees tab</a>. It decides each person's job code.</p>
+        <input type="text" hidden>
+      </div>
+      <div class="q" data-q="q4">
+        <p>Does Dailey Mini Storage run payroll?</p>
+        <div class="seg" role="group" aria-label="Dailey Mini Storage payroll"><button type="button" data-a="Yes">Yes</button><button type="button" data-a="No">No</button></div>
+        <label class="f" style="margin-top:8px">Details<input type="text" id="q4n" placeholder="Who's on it"></label>
+      </div>
+      <div class="q" data-q="q1">
+        <p>Do you ever add automatic tips or service charges? For example on large parties, catering or events.</p>
+        <p style="font-weight:400;color:var(--muted)">Payroll shows every tip in 2026 went through Cash Tips, with no automatic tips recorded. Just confirm none were paid out some other way.</p>
+        <div class="seg" role="group" aria-label="Automatic tips"><button type="button" data-a="Yes">Yes</button><button type="button" data-a="No">No</button><button type="button" data-a="Not sure">Not sure</button></div>
+        <label class="f" style="margin-top:8px">Details<input type="text" id="q1n" placeholder="What they're added to, and how they're paid out"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(16px,3vw,40px)}
+.guide details{border-top:1px solid var(--rule)}
+.guide details:last-of-type{border-bottom:1px solid var(--rule)}
+.guide summary{cursor:pointer;font-weight:600;font-size:17px;padding:13px 0;min-height:44px}
+.guide summary::marker{color:var(--pur)}
+.guide .in{padding:0 0 14px;max-width:72ch}
+.guide .in ul{margin:0 0 10px;padding-left:20px}
+.ex{border-left:4px solid var(--blu);background:var(--soft);padding:10px 14px;margin:8px 0 12px;border-radius:0 4px 4px 0}
+.good{color:var(--grn);font-weight:700}.warn{color:var(--org);font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--pur);font-weight:600;font-size:14px}
+td:first-child{font-stretch:125%;font-weight:700;white-space:nowrap;color:var(--blu)}
+@media(max-width:760px){.guide{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="p-guide" role="tabpanel">
+  <div class="guide">
+    <div>
+      <h2 class="x">How this works</h2>
+      <p>A new federal law lets workers pay less income tax on <b>tips</b> and <b>overtime</b>. Workers claim the break on their own tax returns. Payroll's job is to make sure each W-2 shows the right numbers so they can.</p>
+      <p>Washington has no state income tax, so nothing changes on the state side.</p>
+    </div>
+    <div>
+      <details open>
+        <summary>What's new on the 2026 W-2</summary>
+        <div class="in">
+          <p>Starting with the 2026 W-2s (sent out in January 2027), payroll has to show three new things:</p>
+          <ul>
+            <li><b>Box 12, code TP:</b> how much in tips each person got.</li>
+            <li><b>Box 14b:</b> what kind of tipped job they do, as a 3-digit code.</li>
+            <li><b>Box 12, code TT:</b> how much "extra" overtime money they got.</li>
+          </ul>
+        </div>
+      </details>
+      <details>
+        <summary>Why does it say 2026 if the W-2s go out in 2027?</summary>
+        <div class="in">
+          <p>W-2s are named for the year the money was earned, not the year they're sent out. The W-2s sent in January 2027 are "2026 W-2s" because they cover pay from January to December 2026. So the numbers come from paychecks already run this year, and fixes should happen before or on the last December payroll.</p>
+          <p>The 2025 W-2s (sent January 2026) didn't have to show any of this. The IRS gave employers a pass for the first year.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Job codes (Box 14b)</summary>
+        <div class="in">
+          <p>Think of it like a label on each tipped worker that says what they do, like "server," "barista" or "bartender." The IRS has a list of these labels, and each one has a number. The code shows the worker is in a job that normally gets tips, which is what lets them claim the break.</p>
+          <div class="scroll"><table>
+            <thead><tr><th>Code</th><th>Job</th><th>Examples</th></tr></thead>
+            <tbody id="ctable"></tbody>
+          </table></div>
+          <ul>
+            <li>If someone works two jobs (like serving and bartending), they can get both codes.</li>
+            <li>Workers who don't get tips get no code.</li>
+            <li>Don't use code <span class="warn">000</span> as a default. It blocks the worker from getting the tax break.</li>
+          </ul>
+          <p>In QBO: <b>Payroll → Employees → [employee] → Job &amp; pay → Edit (Employment details)</b>, pick up to two codes, then <b>Save</b>. The full list is at irs.gov/TTOC.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Real tips vs. not-real tips (Box 12 TP)</summary>
+        <div class="in">
+          <p><span class="good">Real tips</span> are money the customer chose to leave, in cash or on a card, including tips shared from a tip pool. These count. In QBO they go in the regular <b>Cash Tips</b> or <b>Paycheck Tips</b> pay types.</p>
+          <p><span class="warn">Not-real tips</span> are charges the business adds automatically, like "18% added for parties of 8." The customer didn't choose them, so they don't count. In QBO these go in <b>Nonqualified Cash Tips</b> or <b>Nonqualified Paycheck Tips</b>.</p>
+          <p>Tips paid with the wrong pay type earlier this year can be moved by editing those paychecks. If the total doesn't change, taxes and net pay don't change.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Overtime (Box 12 TT)</summary>
+        <div class="in">
+          <p>Overtime pays 1½ times normal pay, and only the extra half counts.</p>
+          <div class="ex">Normal pay $20/hour → overtime pay $30/hour → the extra part is <b>$10/hour</b>. That's the only part that counts.</div>
+          <p>QBO does this math through the <b>Qualified Overtime Tracking</b> pay type, but only when overtime is entered with the built-in Overtime 1.5x or Double Time pay types. If anything unusual was used (custom overtime pay types, more than one pay rate, more than one overtime line on a check), the numbers need to be checked by hand.</p>
+          <p><b>The Washington twist:</b> Washington gives overtime to more people than federal law does. If a salaried employee gets overtime only because of Washington's rules, that overtime doesn't count, and their TT amount should be <span class="warn">$0</span>.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="p-notes" role="tabpanel" hidden>
+  <div class="ph"><div><h2 class="x">Notes</h2><p>Findings from the QBO reports, and anything that comes up.</p></div></div>
+  <textarea id="notes" aria-label="Notes" style="min-height:60vh"></textarea>
+</section>
+</main>
+
+<style>footer{border-top:4px solid transparent;border-image:var(--grad) 1;padding:16px 0 28px;color:var(--muted);font-size:14px}</style>
+<footer><div class="wrap">Everyone with access to this page sees the same tracker. Changes save automatically.</div></footer>
+
+<script>
+{
+const BIZ=["Little Crane Cafe","The Tracks","Dailey Mini Storage"];
+const CODES=[["101","Bartenders","Bartender, mixologist, taproom attendant"],["102","Wait staff","Server, cocktail server, banquet staff"],["103","Food or beverage servers (not in a restaurant)","Beer cart server, room service"],["104","Dining room attendants and bartender helpers","Busser, barback"],["105","Chefs and cooks","Line cook, sous chef, pastry chef"],["106","Food prep workers","Salad or sandwich maker, prep cook"],["107","Fast food and counter workers","Barista, counter server"],["108","Dishwashers","Dishwasher, dish room worker"],["109","Hosts","Host, maître d'"],["110","Bakers","Bread baker, pastry finisher"],["804","Delivery people","Delivery driver"]];
+const NEED=[["n1","A list of everyone paid in 2026 at each business (or we pull it from QBO)"],["n2","Each person's job"],["n3","Who gets tips"],["n4","Which employees are salaried"],["n5","Answers to the questions on this page"],["n6","POS tip report for 2026, if there is one"]];
+const DO=[["d1","Add the job code to each tipped employee"],["d2","Check tips were paid with the right pay types"],["d3","Add Qualified Overtime Tracking to everyone who gets overtime"],["d4","Review 2026 overtime, especially salaried staff and custom pay types"],["d5","True up totals on the last December payroll"],["d6","Preview W-2s and spot-check Box 12 (TP, TT) and Box 14b"]];
+const GRP=["Open questions","Overtime","Tips","Job codes","Employee profiles","Final check"];
+const TABS=["guide","fixes","employees","questions","notes"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let emps=[],fixes=[],meta={checks:{},answers:{},notes:""},db=null,canWrite=true,filter="All",show="all",showDone=false,pending=false;
+const open=new Set(),timers={},busy={},again={};
+
+$("#ctable").innerHTML=CODES.map(c=>`<tr><td>${c[0]}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("");
+const codeOpts=v=>`<option value="">None</option>`+CODES.map(c=>`<option value="${c[0]}"${v===c[0]?" selected":""}>${c[0]} ${esc(c[1])}</option>`).join("")+`<option value="000"${v==="000"?" selected":""}>000 None apply</option>`;
+
+function daysLeft(){const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const d=Math.round((new Date(2027,1,1)-t)/864e5);$("#days").textContent=d>0?d:(d===0?"Today":"Past due")}
+
+function status(e){
+  if(!e.tips||!e.ot)return{k:"q",s:"Needs answers",t:"<b>Answer:</b> does this person get tips and overtime?"};
+  if(e.tips==="y"&&!e.code)return{k:"w",s:"Needs a job code",t:"<b>Needs a job code</b> before W-2s."};
+  if(e.code==="000"||e.code2==="000")return{k:"w",s:"Check code 000",t:"<b>Code 000</b> blocks this person's tip break. Use it only if no job on the list fits."};
+  if(e.tips==="n"&&(e.code||e.code2))return{k:"w",s:"Clear job code",t:"<b>No tips,</b> so no job code is needed. Clear it."};
+  const todo=[];
+  if(e.tips==="y"){if(!e.codeSet)todo.push("set code in QBO");if(!e.tipsOk)todo.push("check tip pay types")}
+  if(e.ot==="y"&&!e.otOk)todo.push("check overtime");
+  const sal=e.sal==="y"&&e.ot==="y"?" Salaried with overtime: if it's only owed under Washington rules, TT should be $0.":"";
+  if(todo.length)return{k:sal?"w":"p",s:`${todo.length} to do`,t:"<b>To do:</b> "+todo.join(", ")+"."+sal};
+  return{k:"ok",s:"Ready",t:"Ready for the W-2."+sal};
+}
+const inBiz=x=>filter==="All"||x.biz===filter;
+const shownEmps=()=>emps.filter(inBiz).filter(e=>{const k=status(e).k;return show==="all"||(show==="ok"?k==="ok":k!=="ok")});
+
+function seg(f,v){return `<div class="seg" role="group">`+[["y","Yes"],["n","No"]].map(o=>`<button type="button" data-f="${f}" data-v="${o[0]}" aria-pressed="${v===o[0]}">${o[1]}</button>`).join("")+`</div>`}
+function head(e){
+  const s=status(e),p=[];if(e.tips==="y")p.push("Tips");if(e.ot==="y")p.push("Overtime");if(e.sal==="y")p.push("Salaried");if(e.code)p.push("Code "+e.code+(e.code2?", "+e.code2:""));
+  return `<button type="button" class="eh" data-tog aria-expanded="${open.has(e.id)}"><span><b>${esc(e.name||"New employee")}</b><small>${esc([e.job,filter==="All"?e.biz:""].filter(Boolean).join(" · "))}</small></span><span class="pills">${p.map(x=>`<span class="pill">${esc(x)}</span>`).join("")}</span><span class="sh">${s.s}</span><span class="chev" aria-hidden="true"></span></button>`;
+}
+function body(e){
+  const s=status(e),chk=(f,t)=>`<label><input type="checkbox" data-f="${f}"${e[f]?" checked":""}> ${t}</label>`;
+  let checks="";if(e.tips==="y")checks+=chk("codeSet","Code set in QBO")+chk("tipsOk","Tip pay types checked");if(e.ot==="y")checks+=chk("otOk","Overtime checked");
+  return `<div class="eb">
+  <div class="r1">
+    <label class="f nm">Name<input type="text" data-f="name" value="${esc(e.name)}" placeholder="Employee name"></label>
+    <label class="f">Business<select class="in" data-f="biz">${BIZ.map(b=>`<option${e.biz===b?" selected":""}>${esc(b)}</option>`).join("")}</select></label>
+    <label class="f">Job<input type="text" data-f="job" value="${esc(e.job)}" placeholder="Server, cook…"></label>
+    <button type="button" class="del" data-del>Remove</button>
+  </div>
+  <div class="r2"><div class="yn">Gets tips?${seg("tips",e.tips)}</div><div class="yn">Gets overtime?${seg("ot",e.ot)}</div><div class="yn">Salaried?${seg("sal",e.sal)}</div></div>
+  ${e.tips==="y"?`<div class="codes"><label class="f">Job code<select class="in" data-f="code">${codeOpts(e.code)}</select></label><label class="f">Second job code (optional)<select class="in" data-f="code2">${codeOpts(e.code2)}</select></label></div>`:""}
+  ${checks?`<div class="checks">${checks}</div>`:""}
+  <div class="st" data-st>${s.t}</div></div>`;
+}
+const card=e=>`<article class="emp k-${status(e).k}${open.has(e.id)?" open":""}" data-id="${esc(e.id)}">${head(e)}${open.has(e.id)?body(e):""}</article>`;
+function renderEmps(){
+  const l=shownEmps();
+  $("#emps").innerHTML=l.length?l.map(card).join(""):`<div class="empty">${emps.filter(inBiz).length?"Nothing here with this filter.":"No employees yet. Add the first one to get started."}</div>`;
+  lock();
+}
+function refresh(c,e){c.className=`emp k-${status(e).k}${open.has(e.id)?" open":""}`;c.querySelector(".eh").outerHTML=head(e);const st=c.querySelector("[data-st]");if(st)st.innerHTML=status(e).t}
+function stat(id,done,tot){$("#n"+id).innerHTML=`${done}<small> / ${tot}</small>`;$("#g"+id).style.width=(tot?done/tot*100:0)+"%";$("#b"+id).classList.toggle("done",tot>0&&done===tot)}
+function renderStats(){
+  const l=emps.filter(inBiz),tip=l.filter(e=>e.tips==="y"),ot=l.filter(e=>e.ot==="y");
+  stat("14",tip.filter(e=>e.code&&e.codeSet).length,tip.length);
+  stat("tp",tip.filter(e=>e.tipsOk).length,tip.length);
+  stat("tt",ot.filter(e=>e.otOk).length,ot.length);
+  const r=l.filter(e=>status(e).k==="ok").length;
+  $("#otext").textContent=l.length?`${r} of ${l.length} employees ready for their W-2`:"No employees yet";
+  $("#gall").style.width=(l.length?r/l.length*100:0)+"%";
+  const att=l.length-r;$("#ce").textContent=att||"";$("#ce").hidden=!att;
+}
+function renderFixes(){
+  const l=fixes.filter(inBiz),d=l.filter(f=>f.done).length,left=l.length-d;
+  $("#fxsum").textContent=l.length?`${d} of ${l.length} fixed`:"";
+  $("#cf").textContent=left||"";$("#cf").hidden=!left;
+  const v=showDone?l:l.filter(f=>!f.done);
+  if(!v.length){$("#fixes").innerHTML=`<div class="empty">${l.length?"Everything here is fixed.":"No fixes listed yet."}</div>`;return}
+  const gs=[...GRP,...new Set(v.map(f=>f.grp).filter(g=>!GRP.includes(g)))];
+  $("#fixes").innerHTML=gs.map(g=>{const it=v.filter(f=>f.grp===g).sort((a,b)=>(a.biz>b.biz?1:a.biz<b.biz?-1:0)||(a.order||0)-(b.order||0));if(!it.length)return "";const all=l.filter(f=>f.grp===g);
+    return `<div class="fg"><h3>${esc(g)}<span>${all.filter(f=>f.done).length} of ${all.length} done</span></h3>`+it.map(f=>`<label class="fx${f.done?" done":""}"><input type="checkbox" data-fx="${esc(f.id)}"${f.done?" checked":""}><span>${esc(f.text)}${filter==="All"?`<em>${esc(f.biz)}</em>`:""}</span></label>`).join("")+`</div>`}).join("");
+  lock();
+}
+function renderMeta(){
+  document.querySelectorAll(".q").forEach(q=>{const a=(meta.answers||{})[q.dataset.q]||{};q.querySelectorAll("[data-a]").forEach(b=>b.setAttribute("aria-pressed",String(a.v===b.dataset.a)));const inp=q.querySelector("input");if(document.activeElement!==inp)inp.value=a.n||""});
+  const ck=meta.checks||{},li=arr=>arr.map(([k,t])=>`<label><input type="checkbox" data-c="${k}"${ck[k]?" checked":""}> <span>${esc(t)}</span></label>`).join("");
+  if(document.activeElement!==$("#notes"))$("#notes").value=meta.notes||"";
+  lock();
+}
+function renderAll(){renderStats();renderFixes();renderEmps()}
+function lock(){if(canWrite)return;document.querySelectorAll("main input,main select.in,main textarea,.seg button,.del,#add").forEach(el=>el.disabled=true)}
+function setSync(t){$("#sync").textContent=t}
+function onErr(e){const c=e&&e.code;if(c==="invalid_argument"&&canWrite){canWrite=false;lock();setSync("View only")}else if(c==="quota_exceeded")setSync("Storage is full");else setSync("Couldn't save. Will retry on next change.")}
+
+function setTab(t){if(!TABS.includes(t))t="guide";document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));TABS.forEach(x=>$("#p-"+x).hidden=x!==t)}
+document.querySelector(".tabs").addEventListener("click",ev=>{const b=ev.target.closest(".tab");if(!b)return;setTab(b.dataset.t);if(location.hash!=="#"+b.dataset.t)history.replaceState(null,"","#"+b.dataset.t)});
+window.addEventListener("hashchange",()=>setTab(location.hash.slice(1)));
+$("#biz").addEventListener("change",ev=>{filter=ev.target.selectedIndex===0?"All":ev.target.value;renderAll()});
+$("#show").addEventListener("click",ev=>{const b=ev.target.closest("[data-s]");if(!b)return;show=b.dataset.s;$("#show").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderEmps()});
+$("#showdone").addEventListener("click",ev=>{showDone=!showDone;ev.currentTarget.setAttribute("aria-pressed",String(showDone));ev.currentTarget.textContent=showDone?"Hide finished":"Show finished";renderFixes()});
+
+const clean=e=>{const o={};["name","biz","job","tips","ot","sal","code","code2","codeSet","tipsOk","otOk","created"].forEach(k=>o[k]=e[k]??"");return o};
+function saveEmp(id,ms){
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{
+    if(!db)return;const e=emps.find(x=>x.id===id);if(!e)return;
+    if(busy[id]){again[id]=true;return}
+    busy[id]=true;setSync("Saving…");
+    try{await db.collection("employees").doc(id).set(clean(e));setSync("All changes saved")}catch(err){onErr(err)}
+    busy[id]=false;delete timers[id];if(again[id]){again[id]=false;saveEmp(id,0)}
+  },ms??500);
+}
+function saveMeta(ms){
+  clearTimeout(timers.meta);
+  timers.meta=setTimeout(async()=>{
+    if(!db)return;if(busy.meta){again.meta=true;return}
+    busy.meta=true;setSync("Saving…");
+    try{await db.doc("meta/state").set({checks:meta.checks||{},answers:meta.answers||{},notes:meta.notes||""});setSync("All changes saved")}catch(err){onErr(err)}
+    busy.meta=false;delete timers.meta;if(again.meta){again.meta=false;saveMeta(0)}
+  },ms??500);
+}
+const uid=()=>"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+$("#add").addEventListener("click",()=>{
+  const e={id:uid(),name:"",biz:filter==="All"?BIZ[0]:filter,job:"",tips:"",ot:"",sal:"",code:"",code2:"",codeSet:false,tipsOk:false,otOk:false,created:Date.now()};
+  emps.push(e);open.add(e.id);show="all";$("#show").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.s==="all")));
+  renderEmps();renderStats();saveEmp(e.id,0);
+  const c=document.querySelector(`.emp[data-id="${e.id}"] input`);if(c)c.focus();
+});
+const E=$("#emps");
+E.addEventListener("input",ev=>{const t=ev.target,c=t.closest(".emp");if(!c||t.type!=="text")return;const e=emps.find(x=>x.id===c.dataset.id);e[t.dataset.f]=t.value;saveEmp(e.id,700);if(t.dataset.f!=="name"&&t.dataset.f!=="job")return;const b=c.querySelector(".eh b");if(t.dataset.f==="name"&&b)b.textContent=t.value||"New employee"});
+E.addEventListener("change",ev=>{
+  const t=ev.target,c=t.closest(".emp");if(!c||t.type==="text")return;
+  const e=emps.find(x=>x.id===c.dataset.id);e[t.dataset.f]=t.type==="checkbox"?t.checked:t.value;saveEmp(e.id,200);
+  if(t.dataset.f==="biz"&&filter!=="All")renderEmps();else refresh(c,e);renderStats();
+});
+E.addEventListener("click",ev=>{
+  const c=ev.target.closest(".emp");if(!c)return;const e=emps.find(x=>x.id===c.dataset.id);
+  if(ev.target.closest("[data-tog]")){open.has(e.id)?open.delete(e.id):open.add(e.id);c.outerHTML=card(e);lock();const nb=document.querySelector(`.emp[data-id="${e.id}"] .eh`);if(nb)nb.focus();return}
+  const sb=ev.target.closest(".seg button");
+  if(sb){const f=sb.dataset.f;e[f]=e[f]===sb.dataset.v?"":sb.dataset.v;if(f==="tips"&&e.tips!=="y"){e.code="";e.code2="";e.codeSet=false;e.tipsOk=false}if(f==="ot"&&e.ot!=="y")e.otOk=false;saveEmp(e.id,200);c.outerHTML=card(e);renderStats();lock();const nb=document.querySelector(`.emp[data-id="${e.id}"] [data-f="${f}"][data-v="${sb.dataset.v}"]`);if(nb)nb.focus();return}
+  const d=ev.target.closest("[data-del]");
+  if(d){if(!d.classList.contains("arm")){d.classList.add("arm");d.textContent="Remove?";setTimeout(()=>{if(d.isConnected){d.classList.remove("arm");d.textContent="Remove"}},3000);return}
+    emps=emps.filter(x=>x.id!==e.id);clearTimeout(timers[e.id]);delete timers[e.id];renderEmps();renderStats();if(db)db.collection("employees").doc(e.id).delete().catch(onErr)}
+});
+E.addEventListener("focusout",()=>{setTimeout(()=>{if(pending&&!E.contains(document.activeElement)){pending=false;renderEmps();renderStats()}},0)});
+$("#fixes").addEventListener("change",async ev=>{const id=ev.target.dataset.fx;if(!id)return;const f=fixes.find(x=>x.id===id);if(!f)return;f.done=ev.target.checked;setTimeout(renderFixes,showDone?0:450);if(!db)return;try{await db.collection("fixes").doc(id).update({done:f.done})}catch(err){onErr(err)}});
+document.querySelectorAll(".q").forEach(q=>{
+  q.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;meta.answers=meta.answers||{};const a=meta.answers[q.dataset.q]={...(meta.answers[q.dataset.q]||{})};a.v=a.v===b.dataset.a?"":b.dataset.a;renderMeta();saveMeta(200)});
+  q.querySelector("input").addEventListener("input",ev=>{meta.answers=meta.answers||{};const a=meta.answers[q.dataset.q]={...(meta.answers[q.dataset.q]||{})};a.n=ev.target.value;saveMeta(700)});
+});
+$("#p-questions").addEventListener("change",ev=>{const k=ev.target.dataset.c;if(!k)return;meta.checks={...(meta.checks||{}),[k]:ev.target.checked};renderMeta();saveMeta(200)});
+$("#notes").addEventListener("input",ev=>{meta.notes=ev.target.value;saveMeta(800)});
+
+setTab(location.hash.slice(1));daysLeft();renderMeta();renderAll();
+
+(async()=>{
+  const C=window.claude;
+  if(!C||!C.use){setSync("Not saving: open this page on claude.ai to save changes");return}
+  db=await C.use("db");
+  if(!db){setSync("Not saving: sign in to save changes");return}
+  try{const u=await C.use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;lock();setSync("View only")}}}catch(_){}
+  let got=false;const to=setTimeout(()=>{if(!got)setSync("Saved data can't be reached yet")},10000);
+  db.collection("employees").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){got=true;clearTimeout(to)}
+    const act=document.activeElement,editing=E.contains(act)&&/INPUT|SELECT|TEXTAREA/.test(act.tagName);
+    const actId=editing?act.closest(".emp")?.dataset.id:null;
+    const inc=snap.docs.map(d=>({...d.data(),id:d.id}));
+    const localNew=emps.filter(e=>timers[e.id]&&!inc.some(i=>i.id===e.id));
+    emps=inc.map(i=>{const l=emps.find(e=>e.id===i.id);return(l&&(i.id===actId||busy[i.id]||timers[i.id]))?l:i});
+    localNew.forEach(l=>{if(!emps.some(e=>e.id===l.id))emps.push(l)});
+    emps.sort((a,b)=>(a.created||0)-(b.created||0));
+    if(editing){pending=true;renderStats()}else{renderEmps();renderStats()}
+    if(canWrite)setSync("All changes saved");
+  },err=>{clearTimeout(to);onErr(err)});
+  db.collection("fixes").onSnapshot(s=>{fixes=s.docs.map(x=>({...x.data(),id:x.id}));renderFixes()},err=>onErr(err));
+  db.doc("meta/state").onSnapshot(s=>{if(s.exists&&!busy.meta&&!timers.meta){const d=s.data();meta={checks:d.checks||{},answers:d.answers||{},notes:document.activeElement===$("#notes")?meta.notes:(d.notes||"")};renderMeta()}},err=>onErr(err));
+})();
+}
+</script>
+</body>
+</html>
